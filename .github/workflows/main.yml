@@ -1,4 +1,6 @@
-on: push
+on:
+  push:
+    branches: [master]
 name: 🚀 Deploy website on push
 jobs:
   web-deploy:
@@ -8,6 +10,12 @@ jobs:
     - name: 🚚 Get latest code
       uses: actions/checkout@v2
       
+    - name: 📦 Add dependencies
+      run: |
+        npm ci --ignore-scripts
+        cp node_modules/jquery/dist/jquery.min.js js/
+        rm -rf node_modules
+
     - name: 📂 Sync files
       uses: webitsbr/github-to-ftp@1.0.1
       with:

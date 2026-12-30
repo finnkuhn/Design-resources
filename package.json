@@ -1,0 +1,7 @@
+{
+  "name": "design-resources",
+  "private": true,
+  "dependencies": {
+    "jquery": "3.8.0"
+  }
+}
