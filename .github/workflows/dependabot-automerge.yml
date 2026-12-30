@@ -1,0 +1,37 @@
+# Copies the updated jQuery into js/, merges the Dependabot PR and republishes GitHub Pages.
+# Uses no third-party or versioned actions, so there is nothing here to keep up to date.
+name: Merge Dependabot updates
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+jobs:
+  update:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Get the update
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" .
+      - name: Copy jQuery into the site
+        run: |
+          npm ci --ignore-scripts
+          cp node_modules/jquery/dist/jquery.min.js js/
+          if ! git diff --quiet -- js/jquery.min.js; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update served jQuery file" js/jquery.min.js
+            git push origin "HEAD:$BRANCH"
+          fi
+      - name: Merge and publish
+        run: |
+          sleep 10
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$(git rev-parse HEAD)"
+          gh api -X POST "repos/$REPO/pages/builds"
